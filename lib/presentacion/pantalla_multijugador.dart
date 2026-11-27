@@ -7,8 +7,10 @@ import '../datos/autenticacion/auth_client.dart';
 import '../datos/multijugador/multiplayer_client.dart';
 import '../dominio/mapa_tablero.dart';
 import 'pantalla_juego.dart';
+import 'salon_de_la_fama.dart';
 import 'seleccion_mapa/widgets/vista_previa_mapa.dart';
 import 'tema_mesa.dart';
+import 'widgets/estrella_elo.dart';
 
 class PantallaMultijugador extends StatefulWidget {
   const PantallaMultijugador({required this.user, this.client, super.key});
@@ -470,10 +472,30 @@ class _PantallaMultijugadorState extends State<PantallaMultijugador> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Lobby',
-          style: Theme.of(context).textTheme.headlineMedium,
-          textAlign: TextAlign.center,
+        Row(
+          children: [
+            const SizedBox(width: 40),
+            Expanded(
+              child: Text(
+                'Lobby',
+                style: Theme.of(context).textTheme.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            IconButton(
+              key: const Key('lobby-hall-of-fame'),
+              tooltip: 'Salón de la Fama',
+              constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => SalonDeLaFama(
+                  client: _client,
+                  currentUserId: widget.user.id,
+                ),
+              ),
+              icon: const Icon(Icons.emoji_events_outlined),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         Text('Conectado como ${widget.user.name}', textAlign: TextAlign.center),
@@ -487,7 +509,29 @@ class _PantallaMultijugadorState extends State<PantallaMultijugador> {
             spacing: 8,
             runSpacing: 8,
             children: lobby.players
-                .map((player) => Chip(label: Text(player.name)))
+                .map(
+                  (player) => Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
+                            child: Text(
+                              player.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (player.elo != null) ...[
+                            const SizedBox(width: 12),
+                            EstrellaElo(elo: player.elo!),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                )
                 .toList(growable: false),
           ),
         const Divider(height: 32),
@@ -650,15 +694,28 @@ class _PantallaMultijugadorState extends State<PantallaMultijugador> {
                 if (player.isWinner) 'Ganador',
               ].join(' · '),
             ),
-            trailing: room.phase == 'waiting' && isHost && !player.isHost
-                ? IconButton(
-                    key: Key('remove-player-${player.id}'),
-                    tooltip: 'Expulsar a ${player.name}',
-                    onPressed: _isBusy ? null : () => _removePlayer(player),
-                    icon: const Icon(Icons.person_remove_outlined),
+            trailing:
+                player.elo != null ||
+                    (room.phase == 'waiting' && isHost && !player.isHost) ||
+                    player.isWinner
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (player.elo != null)
+                        EstrellaElo(elo: player.elo!, size: 60),
+                      if (room.phase == 'waiting' && isHost && !player.isHost)
+                        IconButton(
+                          key: Key('remove-player-${player.id}'),
+                          tooltip: 'Expulsar a ${player.name}',
+                          onPressed: _isBusy
+                              ? null
+                              : () => _removePlayer(player),
+                          icon: const Icon(Icons.person_remove_outlined),
+                        )
+                      else if (player.isWinner)
+                        const Icon(Icons.emoji_events, color: Colors.amber),
+                    ],
                   )
-                : player.isWinner
-                ? const Icon(Icons.emoji_events, color: Colors.amber)
                 : null,
           ),
         ),

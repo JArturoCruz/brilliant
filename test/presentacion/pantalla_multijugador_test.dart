@@ -13,6 +13,7 @@ import 'package:brilliant/presentacion/pantalla_juego.dart';
 import 'package:brilliant/presentacion/pantalla_multijugador.dart';
 import 'package:brilliant/presentacion/seleccion_mapa/widgets/vista_previa_mapa.dart';
 import 'package:brilliant/presentacion/widgets/selector_numeros_zona_inicial.dart';
+import 'package:brilliant/presentacion/widgets/estrella_elo.dart';
 import 'package:brilliant/presentacion/widgets/tablero_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,6 +57,9 @@ void main() {
     List<String> winners = const [],
     String? finishReason,
     Map<String, List<List<int?>>> playerBoards = const {},
+    List<double> elos = const [],
+    List<double> eloChanges = const [],
+    List<int> positions = const [],
     List<Map<String, dynamic>>? events,
   }) => {
     'code': 'ABC234',
@@ -77,6 +81,9 @@ void main() {
         'lobbyReady': lobbyReadyIds.contains(id),
         'playedThisRound': id == playedPlayerId,
         'board': playerBoards[id],
+        if (index < elos.length) 'elo': elos[index],
+        if (index < eloChanges.length) 'eloChange': eloChanges[index],
+        if (index < positions.length) 'position': positions[index],
       };
     }),
     'board': board ?? List.generate(7, (_) => List<int?>.filled(7, null)),
@@ -101,7 +108,7 @@ void main() {
 
   Map<String, dynamic> lobbyJson() => {
     'activePlayers': [
-      {'id': 'player-1', 'name': 'Jugador Uno'},
+      {'id': 'player-1', 'name': 'Jugador Uno', 'elo': 1200.0},
       {'id': 'player-2', 'name': 'Jugador Dos'},
     ],
     'rooms': <Object>[],
@@ -451,7 +458,10 @@ void main() {
       if (request.url.path.endsWith('/remove-player')) {
         actions.add(jsonDecode(request.body) as Map<String, dynamic>);
       }
-      return http.Response(jsonEncode(roomJson(players: 2)), 200);
+      return http.Response(
+        jsonEncode(roomJson(players: 2, elos: [1200, 1300])),
+        200,
+      );
     });
 
     await tester.pumpWidget(
@@ -462,6 +472,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('create-multiplayer-room')));
     await tester.pumpAndSettle();
+    expect(find.byType(EstrellaElo), findsNWidgets(2));
+    expect(find.text('1300.0'), findsNWidgets(2));
     final remove = find.byKey(const Key('remove-player-player-2'));
     await tester.tap(remove);
     await tester.pumpAndSettle();
@@ -944,6 +956,9 @@ void main() {
               scores: [30, 22],
               winners: ['player-1'],
               finishReason: 'score',
+              elos: [1220, 1180],
+              eloChanges: [20, -20],
+              positions: [1, 2],
               playerBoards: {
                 'player-1': List.generate(7, (_) => List<int?>.filled(7, 1)),
                 'player-2': List.generate(7, (_) => List<int?>.filled(7, 2)),
@@ -970,6 +985,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
+    expect(find.text('Jugador Uno'), findsOneWidget);
+    expect(find.byType(EstrellaElo), findsOneWidget);
+    expect(find.text('1200.0'), findsNWidgets(2));
+    final nombreDerecha = tester.getBottomRight(find.text('Jugador Uno')).dx;
+    final estrellaIzquierda = tester.getTopLeft(find.byType(EstrellaElo)).dx;
+    expect(estrellaIzquierda - nombreDerecha, 12);
+    final estrella = tester.widget<Icon>(
+      find.descendant(
+        of: find.byType(EstrellaElo),
+        matching: find.byIcon(Icons.star_rounded),
+      ),
+    );
+    expect(estrella.color, const Color(0xFF7135A6));
     await tester.enterText(
       find.byKey(const Key('invite-code-input')),
       'abc234',
@@ -985,6 +1013,15 @@ void main() {
     expect(find.text('Puntuaciones finales'), findsOneWidget);
     expect(find.text('30 pts'), findsOneWidget);
     expect(find.text('22 pts'), findsOneWidget);
+    final estrellas = find.descendant(
+      of: find.byKey(const Key('multiplayer-results-dialog')),
+      matching: find.byType(EstrellaElo),
+    );
+    expect(estrellas, findsNWidgets(2));
+    expect(find.text('1220.0'), findsNWidgets(2));
+    expect(find.text('1180.0'), findsNWidgets(2));
+    expect(find.text('+20.0 ELO'), findsOneWidget);
+    expect(find.text('-20.0 ELO'), findsOneWidget);
     expect(find.text('Se alcanzó la puntuación objetivo.'), findsOneWidget);
     expect(find.text('Tableros finales'), findsOneWidget);
     final previews = tester

@@ -25,10 +25,11 @@ class MultiplayerApiException implements Exception {
 }
 
 class LobbyPlayer {
-  const LobbyPlayer({required this.id, required this.name});
+  const LobbyPlayer({required this.id, required this.name, this.elo});
 
   final String id;
   final String name;
+  final double? elo;
 }
 
 class LobbyRoom {
@@ -60,6 +61,7 @@ class LobbySnapshot {
           return LobbyPlayer(
             id: _string(player['id']),
             name: _string(player['name']),
+            elo: _optionalNumber(player['elo']),
           );
         })
         .toList(growable: false),
@@ -78,6 +80,47 @@ class LobbySnapshot {
   );
 }
 
+class RankingPlayer {
+  const RankingPlayer({
+    required this.id,
+    required this.name,
+    required this.rating,
+    required this.games,
+    required this.position,
+  });
+
+  final String id;
+  final String name;
+  final double rating;
+  final int games;
+  final int position;
+
+  factory RankingPlayer.fromJson(Map<String, dynamic> json) => RankingPlayer(
+    id: _string(json['id']),
+    name: _string(json['name']),
+    rating: _number(json['rating']),
+    games: _integer(json['games']),
+    position: _integer(json['position']),
+  );
+}
+
+class RankingSnapshot {
+  const RankingSnapshot({required this.top, required this.currentPlayer});
+
+  final List<RankingPlayer> top;
+  final RankingPlayer? currentPlayer;
+
+  factory RankingSnapshot.fromJson(Map<String, dynamic> json) =>
+      RankingSnapshot(
+        top: _list(json['top'])
+            .map((value) => RankingPlayer.fromJson(_object(value)))
+            .toList(growable: false),
+        currentPlayer: json['currentPlayer'] == null
+            ? null
+            : RankingPlayer.fromJson(_object(json['currentPlayer'])),
+      );
+}
+
 class RoomPlayer {
   const RoomPlayer({
     required this.id,
@@ -92,6 +135,9 @@ class RoomPlayer {
     required this.playedThisRound,
     this.noLegalMove = false,
     this.board,
+    this.elo,
+    this.eloChange,
+    this.position,
   });
 
   final String id;
@@ -106,6 +152,9 @@ class RoomPlayer {
   final bool playedThisRound;
   final bool noLegalMove;
   final List<List<int?>>? board;
+  final double? elo;
+  final double? eloChange;
+  final int? position;
 
   factory RoomPlayer.fromJson(Map<String, dynamic> json) => RoomPlayer(
     id: _string(json['id']),
@@ -120,6 +169,9 @@ class RoomPlayer {
     playedThisRound: json['playedThisRound'] == true,
     noLegalMove: json['noLegalMove'] == true,
     board: json['board'] == null ? null : _board(json['board']),
+    elo: _optionalNumber(json['elo']),
+    eloChange: _optionalNumber(json['eloChange']),
+    position: json['position'] == null ? null : _integer(json['position']),
   );
 }
 
@@ -252,6 +304,10 @@ class MultiplayerClient {
 
   Future<LobbySnapshot> lobby() async =>
       LobbySnapshot.fromJson(await _request('GET', '/api/multiplayer/lobby'));
+
+  Future<RankingSnapshot> ranking() async => RankingSnapshot.fromJson(
+    await _request('GET', '/api/multiplayer/ranking'),
+  );
 
   Future<RoomSnapshot> createRoom({required int mapId}) async =>
       RoomSnapshot.fromJson(
@@ -453,6 +509,18 @@ String _string(Object? value) {
 
 int _integer(Object? value) {
   if (value is int) return value;
+  throw const MultiplayerApiException(
+    'El servidor devolvió datos de sala no válidos.',
+  );
+}
+
+double? _optionalNumber(Object? value) {
+  if (value == null) return null;
+  return _number(value);
+}
+
+double _number(Object? value) {
+  if (value is num && value.isFinite) return value.toDouble();
   throw const MultiplayerApiException(
     'El servidor devolvió datos de sala no válidos.',
   );

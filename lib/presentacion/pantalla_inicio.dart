@@ -8,6 +8,7 @@ import '../datos/servidores/descubrimiento.dart';
 import 'pantalla_cuenta.dart';
 import 'pantalla_instrucciones.dart';
 import 'pantalla_multijugador.dart';
+import 'salon_de_la_fama.dart';
 import 'seleccion_mapa/pantalla_seleccion_mapa.dart';
 import 'tema_mesa.dart';
 
@@ -209,6 +210,20 @@ class _PantallaInicioState extends State<PantallaInicio> {
                   : MultiplayerClient(authClient: _authClient!)),
         ),
       ),
+    );
+  }
+
+  void _openHallOfFame() {
+    final user = _user;
+    if (user == null) return;
+    final client =
+        widget.multiplayerClient ??
+        (_authClient == null
+            ? MultiplayerClient.shared
+            : MultiplayerClient(authClient: _authClient!));
+    showDialog<void>(
+      context: context,
+      builder: (_) => SalonDeLaFama(client: client, currentUserId: user.id),
     );
   }
 
@@ -499,6 +514,19 @@ class _PantallaInicioState extends State<PantallaInicio> {
                             padding: EdgeInsets.symmetric(vertical: 14),
                             child: Text(
                               'Multijugador',
+                              style: TextStyle(fontSize: 18),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const Key('open-hall-of-fame'),
+                          onPressed: _openHallOfFame,
+                          icon: const Icon(Icons.emoji_events_outlined),
+                          label: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                            child: Text(
+                              'Salón de la Fama',
                               style: TextStyle(fontSize: 18),
                             ),
                           ),

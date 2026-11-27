@@ -24,6 +24,7 @@ import 'seleccion_mapa/widgets/vista_previa_mapa.dart';
 import 'teclado/atajos_teclado_zona_inicial.dart';
 import 'widgets/boton_inicio.dart';
 import 'widgets/boton_audio.dart';
+import 'widgets/estrella_elo.dart';
 import 'widgets/instruccion_zona_inicial.dart';
 import 'widgets/puntuaciones_disponibles_widget.dart';
 import 'widgets/selector_numeros_zona_inicial.dart';
@@ -1194,6 +1195,12 @@ class _PartidaFinalizadaDialog extends StatelessWidget {
         .toList(growable: false);
     final ranking = [...room.players]
       ..sort((first, second) {
+        if (first.position != null || second.position != null) {
+          return (first.position ?? 999).compareTo(second.position ?? 999);
+        }
+        if (first.forfeited != second.forfeited) {
+          return first.forfeited ? 1 : -1;
+        }
         final winnerOrder =
             (room.winners.contains(second.id) ? 1 : 0) -
             (room.winners.contains(first.id) ? 1 : 0);
@@ -1256,19 +1263,42 @@ class _PartidaFinalizadaDialog extends StatelessWidget {
                           ? TemaMesa.dorado
                           : TemaMesa.papel,
                       foregroundColor: TemaMesa.nogalOscuro,
-                      child: Text('${index + 1}'),
+                      child: Text(
+                        ranking[index].position?.toString() ??
+                            (room.players.any(
+                                  (player) => player.position != null,
+                                )
+                                ? '—'
+                                : '${index + 1}'),
+                      ),
                     ),
                     title: Text(
                       ranking[index].name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: ranking[index].forfeited
-                        ? const Text('Abandonó la partida')
-                        : null,
-                    trailing: Text(
-                      '${ranking[index].score} pts',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    subtitle:
+                        !ranking[index].forfeited &&
+                            ranking[index].eloChange == null
+                        ? null
+                        : Text(
+                            [
+                              if (ranking[index].forfeited)
+                                'Abandonó la partida',
+                              if (ranking[index].eloChange != null)
+                                '${ranking[index].eloChange! >= 0 ? '+' : ''}${ranking[index].eloChange!.toStringAsFixed(1)} ELO',
+                            ].join(' · '),
+                          ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (ranking[index].elo != null)
+                          EstrellaElo(elo: ranking[index].elo!, size: 64),
+                        Text(
+                          '${ranking[index].score} pts',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -133,6 +133,16 @@ triángulos ▲ la zona roja derecha; cada símbolo une sus partes separadas.
 
 ## Multiplayer
 
+El lobby muestra el ELO de los jugadores conectados. El servidor guarda el
+rating por cuenta (inicialmente 1200) y lo actualiza al terminar las partidas;
+los resultados muestran el nuevo ELO y su cambio. Los abandonos cuentan como
+último lugar. Las salas canceladas durante la configuración no afectan al ELO.
+Consulta el README del servidor para la fórmula y la configuración de K.
+Desde el inicio o el lobby, abre **Salón de la Fama** para consultar los diez
+mejores jugadores y tu posición. Usa **Actualizar** para volver a cargar los
+resultados. El ranking excluye cuentas sin partidas o inactivas durante 90 días;
+el detalle de los desempates está en el README del servidor.
+
 Sign in and choose **Multijugador** from the start screen. Create a room or
 enter an invitation code. Every player, including the host, must mark themselves
 ready; the host can then start when 2–6 players are connected. Before starting,
